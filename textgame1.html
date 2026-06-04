@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小小顾客超市购物闯关 - 完整教学版</title>
+    <style>
+        /* 全局色彩与字体，柔和低刺激，适配特教 */
+        :root {
+            --primary-pink: #ffb6c1;
+            --primary-blue: #87ceeb;
+            --success-green: #10b981;
+            --error-red: #ef4444;
+            --bg-light: #f4f6f8;
+            --text-dark: #2c3e50;
+        }
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-light);
+            margin: 0;
+            padding: 15px;
+            color: var(--text-dark);
+            font-size: 18px;
+        }
+        .header { text-align: center; margin-bottom: 15px; }
+        .header h1 { color: #ff8e9b; font-size: 38px; text-shadow: 1px 1px 2px rgba(0,0,0,0.1); margin-bottom: 5px;}
+        .header p { color: #666; font-size: 20px; font-weight: bold; margin-top: 0; }
+
+        /* 顶部进度导航 */
+        .nav-container { display: flex; justify-content: center; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
+        .nav-btn {
+            padding: 12px 30px; font-size: 20px; font-weight: bold; border-radius: 25px;
+            border: 3px solid transparent; background: #e0e0e0; color: #7f8c8d; cursor: default;
+        }
+        .nav-btn.active { background: var(--primary-pink); color: white; border-color: #ff8e9b; box-shadow: 0 4px 8px rgba(255,182,193,0.5); }
+        
+        /* 悬浮无障碍工具栏 */
+        .toolbar {
+            display: flex; justify-content: center; gap: 15px; background: white;
+            padding: 15px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin-bottom: 20px;
+            position: sticky; top: 10px; z-index: 100;
+        }
+        .tool-btn {
+            padding: 12px 25px; font-size: 20px; font-weight: bold; border: none; border-radius: 25px;
+            cursor: pointer; color: white; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: 0.2s;
+        }
+        .tool-btn:active { transform: scale(0.95); }
+        .tool-btn:hover { filter: brightness(1.1); }
+        .btn-visual { background-color: #42d392; }
+        .btn-audio { background-color: #38bdf8; }
+        .btn-play { background-color: #fbbf24; color: #5f4000;}
+
+        /* 阶段容器 */
+        .stage-section {
+            max-width: 1100px; margin: 0 auto; background: white; padding: 25px;
+            border-radius: 20px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); display: none;
+        }
+        .stage-section.active { display: block; animation: fadeIn 0.4s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 商品分类货架 */
+        .category-tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center;}
+        .cat-tab {
+            padding: 15px 25px; font-size: 22px; font-weight: bold; border: none;
+            background: #f1f2f6; color: #576574; border-radius: 15px; cursor: pointer; transition: 0.2s;
+        }
+        .cat-tab.active { background: var(--primary-blue); color: white; transform: scale(1.05); box-shadow: 0 4px 10px rgba(135,206,235,0.5);}
+        
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+        .product-card {
+            border: 3px solid #f0f0f0; border-radius: 20px; padding: 20px 15px; text-align: center;
+            transition: transform 0.2s; background: #fff; position: relative;
+        }
+        .product-card:hover { border-color: var(--primary-pink); }
+        .product-icon { font-size: 65px; margin-bottom: 10px; }
+        .product-name { font-size: 24px; font-weight: bold; margin-bottom: 5px; }
+        .product-price { color: #ff8e9b; font-size: 22px; font-weight: bold; margin-bottom: 15px; }
+        .controls { display: flex; justify-content: center; align-items: center; gap: 15px; }
+        .controls button {
+            width: 45px; height: 45px; border-radius: 50%; border: none; background: #f0f0f0;
+            font-size: 28px; font-weight: bold; cursor: pointer; color: #555;
+        }
+        .controls button:active { background: #d0d0d0; }
+        .controls span { font-size: 26px; font-weight: bold; width: 30px; }
+
+        .cart-bar {
+            margin-top: 30px; padding: 20px 30px; background: #fef0f0; border-radius: 15px;
+            display: flex; justify-content: space-between; align-items: center; border: 3px dashed var(--primary-pink);
+        }
+        .cart-info { font-size: 26px; font-weight: bold; color: #333; }
+        .btn-checkout {
+            padding: 15px 40px; font-size: 24px; font-weight: bold; background: var(--primary-pink);
+            color: white; border: none; border-radius: 30px; cursor: pointer; box-shadow: 0 4px 10px rgba(255,142,155,0.4); transition: 0.2s;
+        }
+        .btn-checkout:hover { transform: scale(1.02); }
+
+        /* 同屏分栏布局 */
+        .quiz-split-view {
+            display: flex; gap: 30px; align-items: flex-start; margin-top: 15px;
+        }
+        .receipt-half { flex: 1; display: flex; justify-content: center; position: sticky; top: 100px;}
+        .quiz-half { flex: 1.3; background: #fff; border: 3px solid #e2e8f0; border-radius: 20px; padding: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); }
+        
+        @media (max-width: 900px) {
+            .quiz-split-view { flex-direction: column; align-items: center;}
+            .receipt-half { position: static; margin-bottom: 20px;}
+            .quiz-half { width: 100%; box-sizing: border-box; }
+        }
+
+        /* 仿真电子小票 */
+        .receipt {
+            width: 360px; background: white; padding: 30px; border: 1px solid #ddd;
+            box-shadow: 3px 6px 20px rgba(0,0,0,0.12); font-family: 'Courier New', Courier, monospace;
+            position: relative; color: #000;
+        }
+        .receipt::before { 
+            content: ""; position: absolute; top: -10px; left: 0; right: 0; height: 10px;
+            background-size: 20px 20px; background-image: radial-gradient(circle at 10px 0, transparent 10px, white 11px);
+        }
+        .r-title { text-align: center; font-size: 34px; font-weight: bold; margin-bottom: 15px; }
+        .r-line { display: flex; justify-content: space-between; font-size: 18px; line-height: 1.8; padding: 2px 5px; border-radius: 4px;}
+        .r-dashed { border-top: 2px dashed #666; margin: 15px 0; }
+        .r-table-head { display: flex; font-weight: bold; font-size: 18px; border-bottom: 2px dashed #666; padding-bottom: 5px; margin-bottom: 10px;}
+        .r-item { display: flex; font-size: 18px; margin-bottom: 8px; padding: 2px 5px; border-radius: 4px;}
+        .col-1 { flex: 2; } .col-2 { flex: 1; text-align: center; } .col-3 { flex: 1; text-align: right; }
+        .r-bold { font-weight: bold; font-size: 22px; }
+        .r-footer { text-align: center; font-size: 16px; margin-top: 20px; font-weight: bold; padding: 5px; border-radius: 4px;}
+
+        /* 测验进度条 */
+        .progress-container { background: #e2e8f0; border-radius: 10px; height: 12px; width: 100%; margin-bottom: 25px; overflow: hidden;}
+        .progress-bar { background: var(--primary-blue); height: 100%; width: 0%; transition: width 0.4s ease; }
+        .progress-text { text-align: center; font-size: 18px; color: #64748b; font-weight: bold; margin-bottom: 15px;}
+
+        /* 答题区卡片 */
+        .quiz-q { font-size: 28px; font-weight: bold; margin-bottom: 25px; color: #1e293b; line-height: 1.4;}
+        .quiz-options { display: flex; flex-direction: column; gap: 15px; }
+        .btn-option {
+            width: 100%; padding: 20px; font-size: 26px; border: 3px solid #cbd5e1;
+            background: #f8fafc; border-radius: 15px; cursor: pointer; transition: 0.2s; font-weight: bold; text-align: left; padding-left: 30px; color: #334155;
+        }
+        .btn-option:hover:not(:disabled) { background: #e2e8f0; transform: translateX(5px); border-color: var(--primary-blue);}
+        
+        /* 渐进式剥离（点错变灰） */
+        .btn-option.wrong-disabled {
+            background-color: #f1f5f9 !important; border-color: #e2e8f0 !important;
+            color: #cbd5e1 !important; pointer-events: none; transform: scale(0.98);
+        }
+
+        .feedback { font-size: 26px; font-weight: bold; margin-top: 25px; min-height: 40px; text-align: center; }
+        
+        .btn-next {
+            display: none; width: 100%; padding: 20px; font-size: 26px; font-weight: bold;
+            background: var(--success-green); color: white; border: none; border-radius: 15px;
+            margin-top: 20px; cursor: pointer; animation: fadeIn 0.5s; box-shadow: 0 4px 10px rgba(16,185,129,0.3);
+        }
+
+        /* 超强视觉闪烁动画（加黄底） */
+        @keyframes blink-strong { 
+            0% { box-shadow: 0 0 0 5px #ef4444; background-color: #fef08a; } 
+            50% { box-shadow: 0 0 0 0 transparent; background-color: transparent;} 
+            100% { box-shadow: 0 0 0 5px #ef4444; background-color: #fef08a;} 
+        }
+        .highlight-blink { animation: blink-strong 0.6s ease-in-out 6; border-radius: 5px; position: relative; z-index: 10;}
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>🛒 小小顾客超市购物闯关</h1>
+        <p>欢迎来到超市，让我们一起学习看小票！</p>
+    </div>
+
+    <div class="nav-container">
+        <div class="nav-btn active" id="nav-shopping">1. 挑选商品</div>
+        <div class="nav-btn" id="nav-receipt">2. 拿到小票</div>
+        <div class="nav-btn" id="nav-quiz">3. 知识测验</div>
+    </div>
+
+    <div class="toolbar" id="toolbar" style="display: none;">
+        <button class="tool-btn btn-visual" onclick="triggerVisual()">👁️ 视觉提示 (找一找)</button>
+        <button class="tool-btn btn-audio" onclick="triggerAudio()">🔊 语音提示 (听解析)</button>
+        <button class="tool-btn btn-play" onclick="playQuestion()">▶️ 老师读题</button>
+    </div>
+
+    <div id="stage-shopping" class="stage-section active">
+        <div class="category-tabs" id="cat-tabs"></div>
+        <div class="products-grid" id="products-grid"></div>
+        <div class="cart-bar">
+            <div class="cart-info">购物车: <span id="cart-count" style="color:#ef4444; font-size: 32px;">0</span> 件 &nbsp;|&nbsp; 合计: <span id="cart-total" style="color:#ef4444; font-size: 32px;">￥0</span></div>
+            <button class="btn-checkout" onclick="checkout()">🛒 去收银台结账</button>
+        </div>
+    </div>
+
+    <div id="stage-receipt" class="stage-section">
+        <h2 style="text-align: center; color: var(--primary-blue); font-size: 32px; margin-top: 0;">收银员给你打印了小票，请核对</h2>
+        <div id="receipt-display-area" style="display: flex; justify-content: center;"></div>
+        <div style="text-align: center; margin-top: 40px;">
+            <button class="btn-checkout" style="font-size: 28px; padding: 20px 50px;" onclick="startQuiz()">我准备好了，开始测验</button>
+        </div>
+    </div>
+
+    <div id="stage-quiz" class="stage-section">
+        <div class="quiz-split-view">
+            <div class="receipt-half" id="quiz-receipt-area"></div>
+            
+            <div class="quiz-half">
+                <div class="progress-text" id="quiz-progress-text">测验进度: 第 1 / 6 题</div>
+                <div class="progress-container"><div class="progress-bar" id="quiz-progress-bar"></div></div>
+                
+                <div id="single-quiz-container">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display: none;">
+        <div class="receipt" id="receipt-paper">
+            <div class="r-title" id="hl-shopName">生活超市</div>
+            <div class="r-line" id="hl-address"><span>地址:</span> <span>幸福路123号</span></div>
+            <div class="r-line" id="hl-time"><span>时间:</span> <span id="r-time"></span></div>
+            <div class="r-line" id="hl-order"><span>单号:</span> <span id="r-order"></span></div>
+            <div class="r-dashed"></div>
+            <div class="r-table-head">
+                <span class="col-1">商品名称</span><span class="col-2">数量</span><span class="col-3">金额</span>
+            </div>
+            <div id="r-items-container"></div> 
+            
+            <div class="r-dashed"></div>
+            <div class="r-line r-bold" id="hl-total">
+                <span>合计金额:</span> <span id="r-total"></span>
+            </div>
+            <div class="r-line" id="hl-receive">
+                <span>收款金额:</span> <span id="r-received"></span>
+            </div>
+            <div class="r-line r-bold" id="hl-change" style="color: #ef4444;">
+                <span>找零金额:</span> <span id="r-change"></span>
+            </div>
+            <div class="r-dashed"></div>
+            <div class="r-footer" id="hl-policy">
+                如有质量问题，七日内凭票退换。<br>谢谢惠顾，欢迎下次光临！
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- 完整 16款 商品数据源 ---
+    const catalog = {
+        "🍿 零食类": [
+            { id: 1, name: "鲜虾片", price: 1, unit: "包", icon: "🍤" },
+            { id: 2, name: "棒棒糖", price: 2, unit: "支", icon: "🍭" },
+            { id: 3, name: "小饼干", price: 3, unit: "包", icon: "🍪" },
+            { id: 4, name: "小面包", price: 4, unit: "个", icon: "🥐" },
+            { id: 5, name: "巧克力", price: 5, unit: "块", icon: "🍫" }
+        ],
+        "🧃 饮品类": [
+            { id: 6, name: "纯牛奶", price: 3, unit: "盒", icon: "🥛" },
+            { id: 7, name: "矿泉水", price: 2, unit: "瓶", icon: "💧" },
+            { id: 8, name: "橙汁饮料", price: 4, unit: "瓶", icon: "🧃" }
+        ],
+        "✏️ 文具类": [
+            { id: 9, name: "铅笔", price: 6, unit: "盒", icon: "✏️" },
+            { id: 10, name: "笔记本", price: 5, unit: "本", icon: "📓" },
+            { id: 11, name: "橡皮", price: 2, unit: "块", icon: "🧽" },
+            { id: 12, name: "尺子", price: 3, unit: "把", icon: "📏" },
+            { id: 13, name: "水彩笔", price: 20, unit: "盒", icon: "🖍️" }
+        ],
+        "🧻 生活用品": [
+            { id: 14, name: "牙刷", price: 7, unit: "支", icon: "🪥" },
+            { id: 15, name: "纸巾", price: 3, unit: "包", icon: "🧻" },
+            { id: 16, name: "垃圾袋", price: 4, unit: "卷", icon: "🗑️" },
+            { id: 17, name: "湿巾", price: 5, unit: "包", icon: "🧽" }
+        ]
+    };
+
+    let cart = {}; 
+    let allProducts = []; 
+    let currentTotal = 0;
+    let receivedAmount = 0;
+    
+    let currentQIndex = 0; 
+    let quizzes = []; 
+
+    // 初始化拍平数据
+    for (let cat in catalog) { catalog[cat].forEach(p => { allProducts.push(p); cart[p.id] = 0; }); }
+
+    // --- 渲染货架 ---
+    function initShopping() {
+        const tabsContainer = document.getElementById('cat-tabs');
+        let firstCat = true;
+        for (let cat in catalog) {
+            const btn = document.createElement('button');
+            btn.className = `cat-tab ${firstCat ? 'active' : ''}`;
+            btn.innerText = cat;
+            btn.onclick = () => {
+                document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderProducts(cat);
+            };
+            tabsContainer.appendChild(btn);
+            if (firstCat) { renderProducts(cat); firstCat = false; }
+        }
+        speakText("欢迎来到超市，请分类挑选你需要购买的商品吧。");
+    }
+
+    function renderProducts(category) {
+        const grid = document.getElementById('products-grid');
+        grid.innerHTML = '';
+        catalog[category].forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            card.innerHTML = `
+                <div class="product-icon">${p.icon}</div>
+                <div class="product-name">${p.name}</div>
+                <div class="product-price">￥${p.price}/${p.unit}</div>
+                <div class="controls">
+                    <button onclick="updateCart(${p.id}, -1)">-</button>
+                    <span id="qty-${p.id}">${cart[p.id]}</span>
+                    <button onclick="updateCart(${p.id}, 1)">+</button>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function updateCart(id, change) {
+        if (cart[id] + change >= 0 && cart[id] + change <= 9) { 
+            cart[id] += change;
+            document.getElementById(`qty-${id}`).innerText = cart[id];
+            calculateTotal();
+        }
+    }
+
+    function calculateTotal() {
+        let count = 0; let total = 0;
+        allProducts.forEach(p => { count += cart[p.id]; total += cart[p.id] * p.price; });
+        document.getElementById('cart-count').innerText = count;
+        document.getElementById('cart-total').innerText = `￥${total}`;
+        currentTotal = total;
+    }
+
+    // --- 结账生成动态小票 ---
+    function checkout() {
+        if (currentTotal === 0) {
+            speakText("你还没有挑选商品哦，请点击加号购买。"); return;
+        }
+        
+        // 填充小票时间
+        const now = new Date();
+        document.getElementById('r-time').innerText = `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日`;
+        document.getElementById('r-order').innerText = "NO." + now.getTime().toString().slice(-8);
+        
+        // 渲染商品明细
+        const rItems = document.getElementById('r-items-container');
+        rItems.innerHTML = '';
+        allProducts.forEach(p => {
+            if (cart[p.id] > 0) {
+                const subTotal = cart[p.id] * p.price;
+                rItems.innerHTML += `
+                    <div class="r-item" id="item-row-${p.id}">
+                        <span class="col-1">${p.name}</span>
+                        <span class="col-2">${cart[p.id]} ${p.unit}</span>
+                        <span class="col-3">￥${subTotal.toFixed(2)}</span>
+                    </div>`;
+            }
+        });
+
+        // 计算财务数据
+        document.getElementById('r-total').innerText = `￥${currentTotal.toFixed(2)}`;
+        receivedAmount = Math.ceil(currentTotal / 50) * 50; 
+        if (receivedAmount === currentTotal) receivedAmount += 50; 
+        document.getElementById('r-received').innerText = `￥${receivedAmount.toFixed(2)}`;
+        document.getElementById('r-change').innerText = `￥${(receivedAmount - currentTotal).toFixed(2)}`;
+
+        generateQuizzes(); // 结账时基于当前数据生成题库
+        
+        // 视图切换
+        document.querySelectorAll('.stage-section').forEach(s => s.classList.remove('active'));
+        document.getElementById('stage-receipt').classList.add('active');
+        document.getElementById('nav-shopping').classList.remove('active');
+        document.getElementById('nav-receipt').classList.add('active');
+        
+        document.getElementById('receipt-display-area').appendChild(document.getElementById('receipt-paper'));
+        speakText("结账成功！收银员阿姨给你打印了购物小票，请你先整体看一看里面有哪些内容。");
+    }
+
+    // --- 生成 6道 全要素测验题 (符合视觉从上到下逻辑) ---
+    function generateQuizzes() {
+        // 挑一个买了的商品来提问
+        let boughtItems = allProducts.filter(p => cart[p.id] > 0);
+        let randomItem = boughtItems[Math.floor(Math.random() * boughtItems.length)];
+
+        quizzes = [
+            {
+                q: "第 1 题：这家超市的名称是什么？",
+                ans: "生活超市",
+                options: shuffle(["生活超市", "三江购物", "世纪联华", "大润发"]),
+                targetId: "hl-shopName",
+                audioHint: "请看小票的最上面，字最大的就是超市的名字。"
+            },
+            {
+                q: "第 2 题：这家超市的地址在哪里？",
+                ans: "幸福路123号",
+                options: shuffle(["幸福路123号", "建设路45号", "人民路88号", "光明路10号"]),
+                targetId: "hl-address",
+                audioHint: "请在超市名字的下面一行，找一找写着‘地址’的地方。"
+            },
+            {
+                q: `第 3 题：小票上写着你买了多少【${randomItem.name}】？`,
+                ans: `${cart[randomItem.id]}${randomItem.unit}`,
+                options: shuffle([`${cart[randomItem.id]}${randomItem.unit}`, `${cart[randomItem.id]+1}${randomItem.unit}`, `1${randomItem.unit}`, `5${randomItem.unit}`]),
+                targetId: `item-row-${randomItem.id}`,
+                audioHint: `请在中间的商品列表里，找到‘${randomItem.name}’那一行，看中间的数量。`
+            },
+            {
+                q: "第 4 题：购物小票上的【合计金额】是多少？",
+                ans: `￥${currentTotal.toFixed(2)}`,
+                options: shuffle([`￥${currentTotal.toFixed(2)}`, `￥${(currentTotal+5).toFixed(2)}`, `￥${(currentTotal-2).toFixed(2)}`, `￥${receivedAmount.toFixed(2)}`]),
+                targetId: "hl-total",
+                audioHint: "请看小票的下半部分，找到粗体的‘合计金额’四个字，旁边的数字就是总共花了多少钱。"
+            },
+            {
+                q: "第 5 题：收银员阿姨给你【找零】了多少钱？",
+                ans: `￥${(receivedAmount - currentTotal).toFixed(2)}`,
+                options: shuffle([`￥${(receivedAmount - currentTotal).toFixed(2)}`, `￥${receivedAmount.toFixed(2)}`, `￥0.00`, `￥10.00`]),
+                targetId: "hl-change",
+                audioHint: "请看小票倒数第二行，找一找红色的‘找零金额’四个字。"
+            },
+            {
+                q: "第 6 题：如果商品坏了，可以在几天内凭小票退换？",
+                ans: "七日内",
+                options: shuffle(["七日内", "三日内", "十五日内", "三十日内"]),
+                targetId: "hl-policy",
+                audioHint: "请看小票最下方的一排小字，里面写了退换货的规则哦。"
+            }
+        ];
+    }
+
+    function startQuiz() {
+        document.querySelectorAll('.stage-section').forEach(s => s.classList.remove('active'));
+        document.getElementById('stage-quiz').classList.add('active');
+        document.getElementById('nav-receipt').classList.remove('active');
+        document.getElementById('nav-quiz').classList.add('active');
+        
+        document.getElementById('toolbar').style.display = 'flex';
+        document.getElementById('quiz-receipt-area').appendChild(document.getElementById('receipt-paper'));
+        
+        currentQIndex = 0;
+        renderSingleQuestion();
+    }
+
+    // --- 单题聚焦渲染与进度条更新 ---
+    function renderSingleQuestion() {
+        const container = document.getElementById('single-quiz-container');
+        const totalQ = quizzes.length;
+        
+        // 更新进度条
+        if(currentQIndex < totalQ) {
+            document.getElementById('quiz-progress-text').innerText = `测验进度: 第 ${currentQIndex + 1} / ${totalQ} 题`;
+            document.getElementById('quiz-progress-bar').style.width = `${((currentQIndex) / totalQ) * 100}%`;
+        }
+
+        // 完结撒花处理
+        if(currentQIndex >= totalQ) {
+            document.getElementById('quiz-progress-bar').style.width = `100%`;
+            document.getElementById('quiz-progress-text').innerText = `测验完成！`;
+            container.innerHTML = `
+                <div style="text-align:center; padding: 30px 10px;">
+                    <div style="font-size: 80px; margin-bottom: 20px;">🏆🎉✨</div>
+                    <h2 style="color: var(--success-green); font-size: 36px; margin-bottom: 30px;">太棒了！你真是个小票阅读专家！<br>所有挑战全部成功！</h2>
+                    <button class="btn-checkout" style="background:var(--primary-blue); font-size: 26px;" onclick="location.reload()">再玩一次，重新去购物 🔄</button>
+                </div>`;
+            speakText("太棒啦！你成功完成了所有的小票测验，你真是个小票阅读专家！");
+            document.getElementById('toolbar').style.display = 'none';
+            return;
+        }
+
+        let quiz = quizzes[currentQIndex];
+        let optionsHTML = '';
+        quiz.options.forEach(opt => {
+            optionsHTML += `<button class="btn-option" onclick="checkAns(this, '${opt}', '${quiz.ans}')">👉 ${opt}</button>`;
+        });
+
+        container.innerHTML = `
+            <div class="quiz-q">${quiz.q}</div>
+            <div class="quiz-options">${optionsHTML}</div>
+            <div class="feedback" id="feedback-msg"></div>
+            <button class="btn-next" id="btn-next" onclick="nextQuestion()">回答正确！进入下一题 ➡️</button>
+        `;
+        
+        // 自动读题，带延迟防止和上一句冲突
+        setTimeout(playQuestion, 300);
+    }
+
+    // --- 无错化检验 ---
+    function checkAns(btnElement, selected, correct) {
+        const feedback = document.getElementById('feedback-msg');
+        
+        if (selected === correct) {
+            // 答对：锁定其他，显现下一步
+            btnElement.style.backgroundColor = '#d1fae5';
+            btnElement.style.borderColor = 'var(--success-green)';
+            btnElement.style.color = '#065f46';
+            feedback.innerHTML = "✅ 回答正确！<span style='color:#666; font-size:20px;'>(请点击下方按钮继续)</span>";
+            feedback.style.color = 'var(--success-green)';
+            speakText("选对啦！你真棒！");
+
+            const allBtns = btnElement.parentElement.querySelectorAll('.btn-option');
+            allBtns.forEach(b => b.style.pointerEvents = 'none');
+            document.getElementById('btn-next').style.display = 'block';
+
+        } else {
+            // 答错：渐变灰剥离
+            btnElement.classList.add('wrong-disabled'); 
+            feedback.innerText = "❌ 不太对哦，请点击上方的【视觉提示】找找线索。";
+            feedback.style.color = 'var(--error-red)';
+            speakText("不太对哦，请点击上方的眼睛图标，或者耳朵图标，再找找线索吧。");
+        }
+    }
+
+    function nextQuestion() {
+        currentQIndex++;
+        renderSingleQuestion();
+    }
+
+    // --- 鹰架提示联动 ---
+    function triggerVisual() {
+        let quiz = quizzes[currentQIndex];
+        if(!quiz) return;
+        const target = document.getElementById(quiz.targetId);
+        if (target) {
+            // 移除再添加类，触发CSS重绘动画
+            target.classList.remove('highlight-blink');
+            void target.offsetWidth; 
+            target.classList.add('highlight-blink');
+            speakText("请看左边小票上，黄色闪烁红框圈起来的地方。");
+        }
+    }
+
+    function triggerAudio() {
+        let quiz = quizzes[currentQIndex];
+        if(quiz) speakText(quiz.audioHint);
+    }
+
+    function playQuestion() {
+        let quiz = quizzes[currentQIndex];
+        if(quiz) speakText(quiz.q);
+    }
+
+    // --- 核心辅助工具 ---
+    function shuffle(array) {
+        let arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function speakText(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel(); // 停止当前正在播放的，防止排队积压
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'zh-CN';
+            msg.rate = 0.85; // 慢语速
+            msg.pitch = 1.1; // 稍微调高音调更显亲切
+            window.speechSynthesis.speak(msg);
+        }
+    }
+
+    // 运行初始化
+    initShopping();
+
+</script>
+</body>
+</html>
